@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
+  <title id="title">Self-improving equity research analyst loop</title>
+  <desc id="desc">The current instructions are scored on learn and check. Diverse wrong learn examples are sent to a creative optimizer. Candidate instructions are scored on check and retained only when they improve the best score. The loop stops at five rounds, budget safety, or strong validation accuracy, and the best instructions answer the test questions with program aided calculation.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#435d70"/>
+    </marker>
+    <style>
+      .box{stroke:#435d70;stroke-width:2;rx:12}.data{fill:#eaf3f8}.work{fill:#fff5df}.learn{fill:#eaf5ec}.test{fill:#f4ebf7}
+      .title{font:700 17px Arial,sans-serif;fill:#19374b}.label{font:14px Arial,sans-serif;fill:#294c61}.small{font:12px Arial,sans-serif;fill:#526676}
+      .arrow{stroke:#435d70;stroke-width:2.2;fill:none;marker-end:url(#arrow)}.loop{stroke:#ba6b30;stroke-width:2.4;fill:none;stroke-dasharray:8 6;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1200" height="620" fill="#ffffff"/>
+  <rect class="box data" x="35" y="55" width="205" height="86"/>
+  <text class="title" x="56" y="87">Learn questions</text>
+  <text class="label" x="56" y="114">80 answered reports</text>
+
+  <path class="arrow" d="M240 98 L305 98"/>
+  <rect class="box work" x="305" y="55" width="225" height="86"/>
+  <text class="title" x="326" y="87">Score current rules</text>
+  <text class="label" x="326" y="114">one formula-first answer</text>
+
+  <path class="arrow" d="M530 98 L600 98"/>
+  <rect class="box learn" x="600" y="55" width="245" height="86"/>
+  <text class="title" x="621" y="87">Diagnose mistakes</text>
+  <text class="label" x="621" y="114">diverse examples by family</text>
+
+  <path class="arrow" d="M845 98 L915 98"/>
+  <rect class="box learn" x="915" y="55" width="240" height="86"/>
+  <text class="title" x="936" y="87">Creative optimizer</text>
+  <text class="label" x="936" y="114">hypothesis testing prompt</text>
+
+  <path class="arrow" d="M1035 141 L1035 205"/>
+  <rect class="box work" x="865" y="205" width="290" height="90"/>
+  <text class="title" x="887" y="238">Generate candidate rules</text>
+  <text class="label" x="887" y="265">two proposals in rounds 1-2</text>
+  <text class="small" x="887" y="284">general rules only, no item IDs</text>
+
+  <path class="arrow" d="M865 250 L800 250"/>
+  <rect class="box data" x="475" y="205" width="325" height="90"/>
+  <text class="title" x="497" y="238">Evaluate candidates on check</text>
+  <text class="label" x="497" y="265">100 held-out answered questions</text>
+  <text class="small" x="497" y="284">select the strongest candidate</text>
+
+  <path class="arrow" d="M475 250 L410 250"/>
+  <rect class="box work" x="145" y="205" width="265" height="90"/>
+  <text class="title" x="167" y="238">Keep if better by 0.5%</text>
+  <text class="label" x="167" y="265">otherwise record rejection</text>
+  <text class="small" x="167" y="284">prevents lucky one-item gains</text>
+
+  <path class="loop" d="M145 232 C70 232 62 142 305 142"/>
+  <text class="small" x="70" y="194">repeat with new mistakes</text>
+
+  <path class="arrow" d="M278 295 L278 382"/>
+  <rect class="box learn" x="120" y="382" width="315" height="92"/>
+  <text class="title" x="142" y="415">Stop with the best instructions</text>
+  <text class="label" x="142" y="442">max 5 rounds, budget guard, or 98% check</text>
+  <text class="small" x="142" y="461">rejected drafts guide later rewrites</text>
+
+  <path class="arrow" d="M435 428 L525 428"/>
+  <rect class="box test" x="525" y="382" width="285" height="92"/>
+  <text class="title" x="547" y="415">Analyze test questions</text>
+  <text class="label" x="547" y="442">LLM proposes formula plus value</text>
+  <text class="small" x="547" y="461">provided calc() recomputes safely</text>
+
+  <path class="arrow" d="M810 428 L895 428"/>
+  <rect class="box data" x="895" y="382" width="270" height="92"/>
+  <text class="title" x="917" y="415">Write final artifacts</text>
+  <text class="label" x="917" y="442">instructions, history, results</text>
+  <text class="small" x="917" y="461">100 public test questions</text>
+
+  <text class="small" x="35" y="575">The loop learns desk-wide numerical conventions from evidence; it does not embed Harbour Equity Research rules in code.</text>
+</svg>

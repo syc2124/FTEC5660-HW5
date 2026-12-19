@@ -31,6 +31,7 @@ import argparse
 import ast
 import csv
 import json
+import math
 import operator
 import os
 import random
@@ -49,8 +50,12 @@ WORKERS = 16        # questions answered at the same time
 # The analyst's first instructions. You may change them, but remember: we
 # grade on another desk, so do not write this desk's house style here.
 INITIAL_INSTRUCTIONS = (
-    "You are an analyst at an equity research desk. You answer questions "
-    "about a company's annual report. Use the table and the text."
+    "You are a meticulous equity research analyst answering questions about "
+    "company annual reports. Read the table headers, units, years, signs and "
+    "notes before choosing values. Distinguish an amount from a percentage, "
+    "a cumulative change from an annual rate, and a ratio from a share. Use "
+    "only the report, do not invent figures, and carry calculations to at "
+    "least four decimal places."
 )
 
 # The reply format is added after the instructions on every call.
@@ -67,9 +72,25 @@ def answer(llm: Any, instructions: str, item: dict) -> float | None:
     This simple version makes one call. You may change it, e.g. ask for a
     formula and compute it with calc(formula), the provided calculator.
     """
-    reply = ask(llm, instructions + "\n" + ANSWER_FORMAT,
-                item["report"] + "\n\nQUESTION: " + item["question"])
-    return to_float(parse_json(reply).get("answer"))
+    formula_format = """
+Reply with JSON only:
+{"formula": "<one arithmetic expression>", "answer": <a number>}
+The formula must contain only numbers, parentheses, + - * / **, round() or
+abs(). Apply every stated convention before multiplying or dividing. Give
+amounts in the units of the table and percentages as numbers (12.5 means
+12.5%). Do not round to fewer than 4 decimals."""
+    reply = ask(
+        llm,
+        instructions + "\n" + formula_format,
+        item["report"] + "\n\nQUESTION: " + item["question"],
+    )
+    parsed = parse_json(reply)
+    formula = parsed.get("formula")
+    if isinstance(formula, str) and formula.strip():
+        calculated = calc(formula)
+        if calculated is not None and math.isfinite(calculated):
+            return calculated
+    return to_float(parsed.get("answer"))
 
 
 def improve(llm: Any, llm_creative: Any, learn: list[dict], check: list[dict],
@@ -96,9 +117,180 @@ def improve(llm: Any, llm_creative: Any, learn: list[dict], check: list[dict],
     history: one dictionary per round, e.g.
         {"round": 1, "check_score": 71.0, "kept": True, "instructions": "..."}
     """
-    ### YOUR CODE HERE
-    history: list[dict] = []
-    return INITIAL_INSTRUCTIONS, history
+    def classify(question: str) -> str:
+        text = question.lower()
+        if "by how much" in text:
+            return "by_how_much"
+        if "average" in text:
+            return "average"
+        if "ratio" in text:
+            return "ratio"
+        if "share" in text:
+            return "share_change"
+        if "growth" in text:
+            return "growth"
+        if "change" in text:
+            return "change"
+        return "other"
+
+    def diverse_mistakes(rows: list[dict], limit: int = 12) -> list[dict]:
+        groups: dict[str, list[dict]] = {}
+        for row in rows:
+            if row.get("correct"):
+                continue
+            groups.setdefault(classify(row["question"]), []).append(row)
+        chosen: list[dict] = []
+        for kind in ("change", "growth", "share_change", "by_how_much", "average", "ratio", "other"):
+            candidates = sorted(groups.get(kind, []), key=lambda row: len(row["report"]))
+            if not candidates:
+                continue
+            chosen.append(candidates[0])
+            if len(candidates) > 1 and len(chosen) < limit:
+                chosen.append(candidates[-1])
+        return chosen[:limit]
+
+    def instruction_text(reply: str) -> str:
+        parsed = parse_json(reply)
+        value = parsed.get("instructions")
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        text = reply.strip()
+        text = re.sub(r"^```(?:text|markdown)?\s*", "", text, flags=re.I)
+        return re.sub(r"\s*```$", "", text).strip()
+
+    def make_candidates(
+        current: str,
+        learn_score: float,
+        check_score: float,
+        mistakes: list[dict],
+        rejected: list[dict],
+        count: int,
+        round_number: int,
+    ) -> list[str]:
+        grouped: dict[str, list[dict]] = {}
+        for row in mistakes:
+            grouped.setdefault(classify(row["question"]), []).append(row)
+        examples = []
+        for kind, rows in grouped.items():
+            examples.append(f"\n## Question family: {kind}")
+            examples.extend(mistake_text(row) for row in rows)
+        rejected_text = ""
+        if rejected:
+            rejected_text = "\nPreviously rejected drafts and scores (do not repeat them):\n"
+            for item in rejected[-2:]:
+                rejected_text += (
+                    f"\nScore {item['check_score']:.1f}%:\n"
+                    f"{item['instructions'][:2200]}\n"
+                )
+        system = (
+            "You are an optimizer for an LLM equity-research analyst. Infer the "
+            "hidden numerical conventions of one desk from the analyst's mistakes. "
+            "Different desks use different conventions, so general arithmetic "
+            "knowledge is not enough. Diagnose systematic mismatches across the six "
+            "question families. Return a complete replacement instruction set, not "
+            "a patch. The instructions must work on unseen companies, tables and "
+            "questions. Never mention example company names, item IDs, report "
+            "values, or rules copied from a single example. Do not add a rounding "
+            "rule unless the observed answers justify it."
+        )
+        strategy_suffixes = (
+            "Compare competing hypotheses: absolute difference versus percentage "
+            "change; cumulative growth versus compound or average annual growth; "
+            "percentage points versus percent change; ratio versus percentage; "
+            "positive magnitude versus signed direction. For every 'as a share "
+            "of' question, state the numerator, denominator, period order and "
+            "whether the answer is a percentage-point difference or another "
+            "relative measure. State an exact rule, formula and sign convention "
+            "for every question family supported by the evidence.",
+            "Keep only general rules that explain several mistakes. Explicitly "
+            "cover change, growth, share change, by-how-much, average and ratio "
+            "questions plus unresolved ambiguities. Prefer "
+            "precise algebraic formulas, row and year selection guidance, and "
+            "sign handling over vague prose. Preserve any convention supported by "
+            "the current score.",
+        )
+        candidates: list[str] = []
+        for index in range(count):
+            user = f"""
+Current instructions:
+{current}
+
+Current accuracy: learn={learn_score:.1f}%, check={check_score:.1f}%.
+Round {round_number}. Selected mistakes, grouped by question family:
+{''.join(examples)[:26000]}
+{rejected_text}
+
+{strategy_suffixes[index % len(strategy_suffixes)]}
+
+Return JSON only: {{"instructions": "<the complete revised instructions>"}}
+""".strip()
+            reply = ask(llm_creative, system, user)
+            text = instruction_text(reply)
+            if text and text not in candidates and text != current:
+                candidates.append(text)
+        return candidates
+
+    best = INITIAL_INSTRUCTIONS
+    best_check, check_rows = score(llm, best, check)
+    best_learn, learn_rows = score(llm, best, learn)
+    history: list[dict] = [{
+        "round": 0,
+        "learn_score": round(best_learn, 4),
+        "check_score": round(best_check, 4),
+        "best_check_score": round(best_check, 4),
+        "kept": True,
+        "candidate_scores": "[]",
+        "instructions": best,
+    }]
+    rejected: list[dict] = []
+
+    for round_number in range(1, max_rounds + 1):
+        remaining = MAX_CALLS - getattr(llm, "calls", lambda: 0)()
+        if remaining < 190:
+            break
+        wanted = 2 if round_number <= 2 and remaining >= 290 else 1
+        mistakes = diverse_mistakes(learn_rows)
+        candidates = make_candidates(
+            best, best_learn, best_check, mistakes, rejected, wanted, round_number
+        )
+        if not candidates:
+            break
+
+        evaluated: list[tuple[float, str]] = []
+        for candidate in candidates:
+            remaining = MAX_CALLS - getattr(llm, "calls", lambda: 0)()
+            if remaining < len(check):
+                break
+            candidate_score, _ = score(llm, candidate, check)
+            evaluated.append((candidate_score, candidate))
+        if not evaluated:
+            break
+
+        candidate_check, candidate = max(evaluated, key=lambda item: item[0])
+        margin = 0.5
+        kept = candidate_check > best_check + margin
+        history.append({
+            "round": round_number,
+            "learn_score": round(best_learn, 4),
+            "check_score": round(candidate_check, 4),
+            "best_check_score": round(max(best_check, candidate_check), 4),
+            "kept": kept,
+            "candidate_scores": json.dumps(
+                [round(value, 4) for value, _ in evaluated]
+            ),
+            "instructions": candidate,
+        })
+        if kept:
+            best = candidate
+            best_check = candidate_check
+            best_learn, learn_rows = score(llm, best, learn)
+        else:
+            rejected.append({"check_score": candidate_check, "instructions": candidate})
+
+        if best_check >= 98.0:
+            break
+
+    return best, history
 
 
 # Everything below is provided. No edits are needed.

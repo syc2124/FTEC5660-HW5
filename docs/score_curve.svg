@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="590" viewBox="0 0 1100 590" role="img" aria-labelledby="title desc">
+  <title id="title">Check score by improvement round and final test score</title>
+  <desc id="desc">The check score starts at 56 percent on round zero, rises to 86 percent on round one, and reaches 100 percent on round two. The final held-out test score is 100 percent.</desc>
+  <defs>
+    <style>
+      .axis{stroke:#334f61;stroke-width:2;fill:none}.grid{stroke:#d7e0e5;stroke-width:1}.line{stroke:#1f6871;stroke-width:4;fill:none}
+      .dot{fill:#1f6871;stroke:#ffffff;stroke-width:2}.test{stroke:#b55b31;stroke-width:2.5;stroke-dasharray:9 6}
+      .title{font:700 24px Arial,sans-serif;fill:#17364b}.sub{font:14px Arial,sans-serif;fill:#516675}
+      .axislabel{font:13px Arial,sans-serif;fill:#40596a}.value{font:700 14px Arial,sans-serif;fill:#17364b}
+    </style>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#334f61"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="590" fill="#ffffff"/>
+  <text class="title" x="65" y="54">Validation score by round</text>
+  <text class="sub" x="65" y="80">Harbour Equity Research · check score from history.csv, final test score from results.csv</text>
+
+  <path class="axis" d="M105 120 L105 480 L1010 480" marker-end="url(#arrow)"/>
+  <path class="grid" d="M105 408 L1010 408 M105 336 L1010 336 M105 264 L1010 264 M105 192 L1010 192 M105 120 L1010 120"/>
+  <text class="axislabel" x="66" y="485">0%</text><text class="axislabel" x="55" y="413">20%</text>
+  <text class="axislabel" x="55" y="341">40%</text><text class="axislabel" x="55" y="269">60%</text>
+  <text class="axislabel" x="55" y="197">80%</text><text class="axislabel" x="52" y="125">100%</text>
+
+  <text class="axislabel" x="145" y="515">Round 0 · initial</text>
+  <text class="axislabel" x="415" y="515">Round 1 · first rewrite</text>
+  <text class="axislabel" x="680" y="515">Round 2 · calibrated rules</text>
+  <text class="axislabel" x="905" y="515">Final test</text>
+
+  <path class="line" d="M180 278.4 L470 170.4 L735 120"/>
+  <circle class="dot" cx="180" cy="278.4" r="8"/><circle class="dot" cx="470" cy="170.4" r="8"/><circle class="dot" cx="735" cy="120" r="8"/>
+  <text class="value" x="174" y="258">56%</text><text class="value" x="464" y="150">86%</text><text class="value" x="727" y="103">100%</text>
+
+  <path class="test" d="M735 120 L900 120"/>
+  <circle cx="900" cy="120" r="8" fill="#b55b31" stroke="#ffffff" stroke-width="2"/>
+  <text class="value" x="883" y="101">100%</text>
+
+  <text class="sub" x="105" y="559">Kept candidates: 86% in round 1 and 100% in round 2. The final instructions answered 100/100 test questions.</text>
+</svg>
